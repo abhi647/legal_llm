@@ -1,0 +1,99 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  cases     Case[]
+}
+
+model Case {
+  id            String         @id @default(cuid())
+  workspaceId   String
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id])
+  title         String
+  description   String?
+  status        String         @default("ACTIVE")    // ACTIVE, CLOSED, ON_HOLD, PENDING
+  priority      String         @default("MEDIUM")    // CRITICAL, HIGH, MEDIUM, LOW
+  practiceArea  String?        // CONTRACT, IP, SECURITIES, EMPLOYMENT, COMPLIANCE
+  caseValue     Float?         // Estimated case value in dollars
+  deadline      DateTime?      // Next important deadline
+  riskStatus    String         @default("NORMAL")    // HIGH, MEDIUM, NORMAL, LOW
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  documents     Document[]
+  notes         Note[]
+  chatThreads   ChatThread[]
+  drafts        Draft[]
+  researchRuns  ResearchRun[]
+}
+
+model Document {
+  id            String   @id @default(cuid())
+  caseId        String
+  case          Case     @relation(fields: [caseId], references: [id])
+  filename      String
+  mime          String
+  storagePath   String
+  extractedText String?
+  createdAt     DateTime @default(now())
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  caseId    String
+  case      Case     @relation(fields: [caseId], references: [id])
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model ChatThread {
+  id        String        @id @default(cuid())
+  caseId    String
+  case      Case          @relation(fields: [caseId], references: [id])
+  type      String        // "DOC_CHAT"|"QNA"|"DRAFT"|"RESEARCH"
+  mode      String?       // "RESEARCH"|"DEEP"
+  createdAt DateTime      @default(now())
+  messages  ChatMessage[]
+}
+
+model ChatMessage {
+  id            String     @id @default(cuid())
+  threadId      String
+  thread        ChatThread @relation(fields: [threadId], references: [id])
+  role          String     // "user"|"assistant"|"system"
+  content       String
+  citationsJson String?
+  createdAt     DateTime   @default(now())
+}
+
+model Draft {
+  id        String   @id @default(cuid())
+  caseId    String
+  case      Case     @relation(fields: [caseId], references: [id])
+  title     String
+  type      String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ResearchRun {
+  id          String   @id @default(cuid())
+  caseId      String
+  case        Case     @relation(fields: [caseId], references: [id])
+  query       String
+  mode        String
+  resultsJson String
+  createdAt   DateTime @default(now())
+}
